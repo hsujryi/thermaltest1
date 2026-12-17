@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>比熱測驗：讀圖算比熱</title>
+<meta name="claude:search" content="讀溫度與時間關係圖、計算比熱的理化測驗。一次隨機出一個題組，學生填答後自動批改，顯示分數與詳解。">
+<style>
+:root{color-scheme:light;--bg:#eef3f6;--paper:#fff;--ink:#182a36;--line:#b9c9d3;--a:#c2412d;--b:#1f6f9f;--ok:#177245;--no:#b42318;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101a22;--paper:#18252f;--ink:#e6eef3;--line:#3b4f5e;--a:#ff8a73;--b:#6fc0ee;--ok:#62d39a;--no:#ff8f86}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101a22;--paper:#18252f;--ink:#e6eef3;--line:#3b4f5e;--a:#ff8a73;--b:#6fc0ee;--ok:#62d39a;--no:#ff8f86}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:680px;margin:auto;padding:20px 14px 48px}
+h1{font-size:1.7rem;margin:0 0 4px}h2{font-size:1.15rem;margin:0 0 6px}
+section{background:var(--paper);border-top:4px solid var(--b);padding:16px;margin-top:22px}
+svg{display:block;width:100%;max-width:420px;margin:8px auto;fill:var(--ink);font-size:21px}
+label.q{display:block;margin-top:14px}
+input,select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:6px 8px;max-width:100%}
+.q input{width:9em}
+button{font:inherit;font-weight:700;margin:20px 8px 0 0;padding:10px 22px;border:2px solid var(--b);border-radius:4px;background:var(--b);color:var(--paper);cursor:pointer}
+.fb{display:block;font-size:.93rem}.ok{color:var(--ok)}.no{color:var(--no)}
+#score{font-size:1.4rem;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px}.bar button{margin:0}
+@media(orientation:landscape) and (min-width:800px){
+html,body{height:100%}
+body{font-size:clamp(14px,min(3.3vh,1.95vw),40px);line-height:1.35}
+main{max-width:none;height:100%;padding:1vh 2vw;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:16px;align-items:center}
+h1{font-size:1.4em}main>p,main>label{margin:0}main>p{grid-row:2;grid-column:1/-1}main>label{grid-row:1;grid-column:2}
+#quiz,.bar{grid-column:1/-1}#quiz{align-self:stretch;min-height:0;overflow:auto}
+section{height:100%;margin:.6vh 0 0;padding:1vh 1.5vw;display:grid;grid-template-columns:9fr 11fr;gap:2vw}
+section>div{min-height:0}section>div:last-child{font-size:1.15em}section>div:first-child{display:flex;flex-direction:column}
+section p{margin:0}h2{font-size:1.1em;margin:0}
+svg{flex:1;min-height:0;max-width:none;margin:0}
+label.q{margin:0 0 1vh}.q br{display:none}.q input,.q select{margin-left:8px;width:7em;padding:2px 6px}
+.fb{font-size:.85em}.bar{margin-top:1vh}button{padding:.3em 1.2em}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>比熱測驗：讀圖算比熱</h1>
+<p>A、B是兩種不同的物質，分別用相同的穩定熱源加熱。熱量完全被物體吸收，過程中沒有狀態變化。比熱單位為 cal/g·℃。</p>
+<div id="quiz"></div>
+<div class="bar"><button id="send">對答案</button>
+<button id="again">產生新題目</button>
+<span id="score" role="status"></span><span id="total"></span></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),pick=a=>a[Math.floor(Math.random()*a.length)];
+const P_=[100,200,300,400,500,600],M=[100,150,200,300,400,500];
+const nice=s=>s>=.1&&s<=1&&Math.abs(s*20-Math.round(s*20))<1e-9;
+const f=n=>+n.toFixed(2);
+function make(type){
+  for(;;){
+    const ta=pick([2,3,4,5,6,7,8]),tb=pick([3,4,5,6,8,9,10,12,14,15,16,18]),P=pick(P_),m1=pick(M),m2=type===1?m1:pick(M);
+    const s1=P*ta/(m1*10),s2=P*tb/(m2*10);
+    if(tb<ta*1.5||tb-ta<2||!nice(s1)||!nice(s2))continue;
+    if(type===2&&(s1<=s2||(P*tb/2)%1))continue;
+    if(type===3&&m1===m2)continue;
+    return{ta,tb,P,m1,m2,s1:f(s1),s2:f(s2)};
+  }
+}
+function graph({ta,tb}){
+  const xm=Math.max(2*ta,1.25*tb)+1,X=t=>50+t/xm*300,Y=T=>240-T*4.8;
+  const dash=(a,b,c,d)=>`<path d="M${a} ${b}L${c} ${d}" stroke="var(--line)" stroke-dasharray="5 4"/>`;
+  const line=(t,c,n)=>`<path d="M${X(0)} ${Y(20)}L${X(t)} ${Y(20+10*t/(n==='A'?ta:tb))}" stroke="var(${c})" stroke-width="3.5"/><text x="${X(t)+6}" y="${Y(20+10*t/(n==='A'?ta:tb))}" style="fill:var(${c});font-weight:700">${n}</text>`;
+  return`<svg viewBox="0 0 420 270" role="img" aria-label="溫度時間圖：A、B皆從 20℃ 開始，A在第 ${ta} 分鐘達 30℃，B在第 ${tb} 分鐘達 30℃">
+  <path d="M50 28V240H385" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+  <text x="4" y="19">溫度(℃)</text><text x="330" y="267">時間(分)</text><text x="32" y="255">0</text>
+  ${[10,20,30].map(T=>`<text x="18" y="${Y(T)+7}">${T}</text><path d="M46 ${Y(T)}h8" stroke="var(--ink)"/>`).join('')}
+  ${dash(50,Y(30),X(tb),Y(30))}${dash(50,Y(20),X(tb),Y(20))}
+  ${[ta,tb].map(t=>dash(X(t),240,X(t),Y(30))+`<text x="${X(t)-4}" y="262">${t}</text>`).join('')}
+  ${line(2*ta,'--a','A')}${line(1.25*tb,'--b','B')}</svg>`;
+}
+let qs;
+let type=0,done=0,all=0;
+function build(){
+  type=type%3+1;
+  qs=[];let html='';
+  const g=[make(type)];
+  g.forEach(d=>{
+    const i=type-1;
+    const{ta,tb,P,m1,m2,s1,s2}=d;
+    let intro,list;
+    const c1=`${P}×${ta}÷(${m1}×10)=${s1}`,c2=`${P}×${tb}÷(${m2}×10)=${s2}`;
+    if(i===0){intro=`熱源每分鐘提供 ${P} cal，A、B質量都是 ${m1} g。`;
+      list=[[`加熱 ${ta} 分鐘，A吸收多少 cal？`,P*ta,`${P}×${ta}=${P*ta}`],['A的比熱是多少？',s1,c1],['B的比熱是多少？',s2,c2]];}
+    if(i===1){intro=`熱源每分鐘提供 ${P} cal，A的質量 ${m1} g，B的質量 ${m2} g。`;
+      list=[['A的比熱是多少？',s1,c1],['B的比熱是多少？',s2,c2],['「A升溫比較快，所以A的比熱一定比較小。」這句話正確嗎？','不正確',`升溫快慢也和質量有關，本題A的比熱 ${s1} 反而大於B的 ${s2}`,1],[`B加熱 ${tb/2} 分鐘後，溫度是多少 ℃？`,25,`${P}×${tb/2}=${m2}×${s2}×ΔT，ΔT=5，20+5=25`]];}
+    if(i===2){intro=`A的質量 ${m1} g、比熱 ${s1}；B的質量 ${m2} g。熱源每分鐘提供的熱量未知。`;
+      list=[['熱源每分鐘提供多少 cal？',P,`${m1}×${s1}×10÷${ta}=${P}`],['B的比熱是多少？',s2,c2]];}
+    html+=`<section><div><h2>題組${'一二三'[i]}</h2><p>${intro}</p>${graph(d)}</div><div>`;
+    list.forEach(([text,ans,why,choice])=>{
+      const n=qs.length;qs.push({ans,why});
+      html+=`<label class="q">${n+1}. ${text}<br>${choice?`<select id="q${n}"><option value="">請選擇</option><option>正確</option><option>不正確</option></select>`:`<input id="q${n}" inputmode="decimal" autocomplete="off">`}<span class="fb" id="f${n}"></span></label>`;
+    });
+    html+='</div></section>';
+  });
+  $('#quiz').innerHTML=html;$('#score').textContent='';$('#send').hidden=false;armed=false;$('#send').textContent='對答案';
+}
+let armed=false;
+$('#send').onclick=()=>{
+  const blank=qs.filter((q,i)=>!$('#q'+i).value.trim()).length;
+  if(blank&&!armed){armed=true;$('#score').textContent=`還有 ${blank} 題沒作答。`;$('#send').textContent='仍要對答案';return}
+  let right=0;
+  qs.forEach((q,i)=>{
+    const el=$('#q'+i),v=el.value.trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+    const ok=typeof q.ans==='number'?v!==''&&Math.abs(Number(v)-q.ans)<.005:v===q.ans;
+    right+=ok;el.disabled=true;
+    const fb=$('#f'+i);fb.className='fb '+(ok?'ok':'no');
+    fb.textContent=`${ok?'✔ 答對':'✘ 答錯，答案是 '+q.ans}。${q.why}`;
+  });
+  $('#score').textContent=`答對 ${right} / ${qs.length} 題，${Math.round(right/qs.length*100)} 分`;
+  $('#send').hidden=true;done+=right;all+=qs.length;$('#total').textContent=`累計答對 ${done} / ${all} 題`;
+};
+$('#again').onclick=()=>{build();scrollTo(0,0)};
+build();
+</script>
+</body>
+</html>
